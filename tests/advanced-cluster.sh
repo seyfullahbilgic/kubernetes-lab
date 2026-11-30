@@ -23,9 +23,9 @@ for name in allowed denied; do
   "${k[@]}" -n lab-access run "$name" --labels="access=$name" --image=busybox:1.37.0 --command -- sleep 600
 done
 "${k[@]}" -n lab-access wait --for=condition=Ready pod/allowed pod/denied --timeout=120s
-"${k[@]}" -n lab-access exec denied -- nslookup demo
-"${k[@]}" -n lab-access exec allowed -- wget -T 5 -qO /dev/null http://demo
-if "${k[@]}" -n lab-access exec denied -- wget -T 3 -qO /dev/null http://demo; then
+"${k[@]}" -n lab-access exec denied -- nslookup demo.lab-access.svc.cluster.local.
+"${k[@]}" -n lab-access exec allowed -- wget -T 5 -qO /dev/null http://demo.lab-access.svc.cluster.local/
+if "${k[@]}" -n lab-access exec denied -- wget -T 3 -qO /dev/null http://demo.lab-access.svc.cluster.local/; then
   echo 'NetworkPolicy unexpectedly allowed the unlabeled client' >&2; exit 1
 fi
 echo 'Calico NetworkPolicy allowed and denied the expected clients'
