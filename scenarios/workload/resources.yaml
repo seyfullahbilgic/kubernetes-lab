@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lab-workload
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: demo-settings
+  namespace: lab-workload
+data:
+  APP_MODE: lab
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: demo-data
+  namespace: lab-workload
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 128Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo
+  namespace: lab-workload
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: demo
+  template:
+    metadata:
+      labels:
+        app: demo
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.28.0-alpine
+          ports:
+            - name: http
+              containerPort: 80
+          envFrom:
+            - configMapRef:
+                name: demo-settings
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+          volumeMounts:
+            - name: data
+              mountPath: /lab-data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: demo-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo
+  namespace: lab-workload
+spec:
+  selector:
+    app: demo
+  ports:
+    - port: 80
+      targetPort: http

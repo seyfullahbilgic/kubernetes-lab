@@ -1,0 +1,53 @@
+name: Validate scenarios
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: helm lint scenarios/helm/chart
+      - run: helm template demo scenarios/helm/chart > /tmp/chart.yaml
+      - run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.0 git /repo --redact=100 --log-opts="--all"
+      - name: Parse manifests
+        run: |
+          python3 -m pip install PyYAML==6.0.2
+          python3 -c 'import pathlib,yaml; [list(yaml.safe_load_all(p.read_text())) for p in pathlib.Path("scenarios").glob("*/*.yaml")]'
+  disposable-cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kind
+        run: |
+          curl -fsSL https://kind.sigs.k8s.io/dl/v0.30.0/kind-linux-amd64 -o "$RUNNER_TEMP/kind"
+          chmod +x "$RUNNER_TEMP/kind"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Start isolated cluster
+        run: kind create cluster --name portfolio-ci --image kindest/node:v1.34.0 --wait 120s
+      - name: Exercise workload, rollback, RBAC and Helm
+        run: bash tests/cluster-smoke.sh
+      - name: Delete isolated cluster
+        if: always()
+        run: kind delete cluster --name portfolio-ci
+  advanced-cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kind
+        run: |
+          curl -fsSL https://kind.sigs.k8s.io/dl/v0.30.0/kind-linux-amd64 -o "$RUNNER_TEMP/kind"
+          chmod +x "$RUNNER_TEMP/kind"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: kind create cluster --name portfolio-advanced --image kindest/node:v1.34.0 --config tests/kind-calico.yaml
+      - run: bash tests/advanced-cluster.sh
+      - name: Inspect failed lab
+        if: failure()
+        run: kubectl --context kind-portfolio-advanced get pods,events -A
+      - name: Delete isolated cluster
+        if: always()
+        run: kind delete cluster --name portfolio-advanced
