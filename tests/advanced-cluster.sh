@@ -56,7 +56,13 @@ scaled() {
   [[ $replicas =~ ^[0-9]+$ ]] && (( replicas >= 2 ))
 }
 retry scaled
-echo 'Metrics Server supplied CPU data and HPA requested scale-out'
+available() {
+  local replicas
+  replicas=$("${k[@]}" -n lab-hpa get deployment demo -o jsonpath='{.status.availableReplicas}')
+  [[ $replicas =~ ^[0-9]+$ ]] && (( replicas >= 2 ))
+}
+retry available
+echo 'Metrics Server supplied CPU data and HPA added available replicas'
 "${k[@]}" create namespace lab-crash
 "${k[@]}" -n lab-crash run failing --image=busybox:1.37.0 --command -- sh -c 'echo simulated-crash >&2; exit 42'
 "${k[@]}" create namespace lab-image
