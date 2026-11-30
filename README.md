@@ -13,4 +13,4 @@ Hands-on exercises for a disposable Kubernetes cluster. Use an isolated context 
 
 [Maintainer website](https://seyfullahbilgic.com)
 
-CI parses YAML, renders the Helm chart, and exercises the core workload, rollout, RBAC and Helm in a disposable kind cluster. Live cluster exercises require the prerequisites in each guide.
+CI parses YAML, renders the Helm chart, and exercises the core workload, rollout, RBAC and Helm in a disposable kind cluster. The advanced CI job tests Traefik ingress, Metrics Server and HPA, Calico NetworkPolicy and both failure conditions. The metrics-server TLS relaxation is scoped to the disposable test cluster.

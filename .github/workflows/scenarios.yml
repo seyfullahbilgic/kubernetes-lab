@@ -33,3 +33,21 @@ jobs:
       - name: Delete isolated cluster
         if: always()
         run: kind delete cluster --name portfolio-ci
+  advanced-cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kind
+        run: |
+          curl -fsSL https://kind.sigs.k8s.io/dl/v0.30.0/kind-linux-amd64 -o "$RUNNER_TEMP/kind"
+          chmod +x "$RUNNER_TEMP/kind"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: kind create cluster --name portfolio-advanced --image kindest/node:v1.34.0 --config tests/kind-calico.yaml
+      - run: bash tests/advanced-cluster.sh
+      - name: Inspect failed lab
+        if: failure()
+        run: kubectl --context kind-portfolio-advanced get pods,events -A
+      - name: Delete isolated cluster
+        if: always()
+        run: kind delete cluster --name portfolio-advanced

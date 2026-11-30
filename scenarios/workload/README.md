@@ -1,6 +1,6 @@
 # Workload Resources
 
-The core workload requires a default dynamic StorageClass. Ingress needs an nginx-class controller.
+The core workload requires a default dynamic StorageClass. Ingress needs a Traefik ingress controller with class `traefik`.
 
 ```sh
 kubectl apply -f scenarios/workload/resources.yaml
