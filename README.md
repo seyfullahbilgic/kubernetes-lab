@@ -1,5 +1,7 @@
 # kubernetes-lab
 
+[![Main CI](https://github.com/seyfullahbilgic/kubernetes-lab/actions/workflows/scenarios.yml/badge.svg?branch=main)](https://github.com/seyfullahbilgic/kubernetes-lab/actions/workflows/scenarios.yml?query=branch%3Amain)
+
 Hands-on exercises for a disposable Kubernetes cluster. Use an isolated context with permission to create namespaces. Each guide includes verification and cleanup commands. Examples use synthetic data.
 
 - [Workload resources](scenarios/workload/README.md)
