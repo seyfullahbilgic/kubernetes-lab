@@ -16,3 +16,20 @@ jobs:
         run: |
           python3 -m pip install PyYAML==6.0.2
           python3 -c 'import pathlib,yaml; [list(yaml.safe_load_all(p.read_text())) for p in pathlib.Path("scenarios").glob("*/*.yaml")]'
+  disposable-cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kind
+        run: |
+          curl -fsSL https://kind.sigs.k8s.io/dl/v0.30.0/kind-linux-amd64 -o "$RUNNER_TEMP/kind"
+          chmod +x "$RUNNER_TEMP/kind"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Start isolated cluster
+        run: kind create cluster --name portfolio-ci --image kindest/node:v1.34.0 --wait 120s
+      - name: Exercise workload, rollback, RBAC and Helm
+        run: bash tests/cluster-smoke.sh
+      - name: Delete isolated cluster
+        if: always()
+        run: kind delete cluster --name portfolio-ci

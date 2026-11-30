@@ -13,4 +13,4 @@ Hands-on exercises for a disposable Kubernetes cluster. Use an isolated context 
 
 [Maintainer website](https://seyfullahbilgic.com)
 
-Validation includes offline YAML parsing and Helm rendering. Live cluster exercises require the prerequisites in each guide.
+CI parses YAML, renders the Helm chart, and exercises the core workload, rollout, RBAC and Helm in a disposable kind cluster. Live cluster exercises require the prerequisites in each guide.
