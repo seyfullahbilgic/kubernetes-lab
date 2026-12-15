@@ -70,7 +70,14 @@ echo 'Metrics Server supplied CPU data and HPA added available replicas'
 waiting_reason() {
   [[ $("${k[@]}" -n "$1" get pod "$2" -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}') == "$3" ]]
 }
+last_exit_code() {
+  local code
+  code=$("${k[@]}" -n "$1" get pod "$2" \
+    -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}') || return 1
+  [[ $code == "$3" ]]
+}
 retry waiting_reason lab-crash failing CrashLoopBackOff
+retry last_exit_code lab-crash failing 42
 "${k[@]}" -n lab-crash logs failing --previous | grep -F simulated-crash
 retry waiting_reason lab-image absent ImagePullBackOff
 echo 'Observed CrashLoopBackOff and ImagePullBackOff'
