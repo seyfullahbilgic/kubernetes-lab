@@ -15,12 +15,12 @@ kubectl -n lab-dns logs client
 
 ## Test from a different namespace
 
-Keep the `demo` Service running in `lab-dns`. Run the client in `lab-dns-client`. The short name `demo` is resolved in the client's namespace; `demo.lab-dns` explicitly names the Service's namespace without assuming the cluster's DNS suffix.
+Keep the `demo` Service running in `lab-dns`. Run the client in `lab-dns-client`. The short name `demo` is resolved in the client's namespace; `demo.lab-dns` explicitly names the Service's namespace. The `nslookup` command uses the full name because BusyBox may not expand dotted short names. Replace `cluster.local` if your cluster uses a different DNS suffix.
 
 ```sh
 kubectl create namespace lab-dns-client
 kubectl -n lab-dns-client run client --image=busybox:1.37.0 --restart=Never \
-  --command -- sh -ec 'nslookup demo.lab-dns && wget -T 5 -qO- http://demo.lab-dns/'
+  --command -- sh -ec 'nslookup demo.lab-dns.svc.cluster.local. && wget -T 5 -qO- http://demo.lab-dns/'
 kubectl -n lab-dns-client wait --for=jsonpath='{.status.phase}'=Succeeded pod/client --timeout=90s
 kubectl -n lab-dns-client logs client
 ```
