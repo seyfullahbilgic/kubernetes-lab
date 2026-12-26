@@ -9,12 +9,38 @@ kubectl auth can-i get secrets -n lab-access --as=system:serviceaccount:lab-acce
 kubectl -n lab-access run demo --image=nginx:1.28.0-alpine --labels=app=demo
 kubectl -n lab-access expose pod demo --port=80
 kubectl -n lab-access wait --for=condition=Ready pod/demo --timeout=90s
-kubectl -n lab-access run allowed --labels=access=allowed --image=busybox:1.37.0 --restart=Never --command -- wget -T 5 -qO- http://demo
-kubectl -n lab-access run denied --image=busybox:1.37.0 --restart=Never --command -- wget -T 5 -qO- http://demo
-kubectl -n lab-access get pods
-kubectl -n lab-access logs allowed
-kubectl -n lab-access logs denied
+kubectl -n lab-access run allowed --labels=access=allowed --image=busybox:1.37.0 --command -- sleep 600
+kubectl -n lab-access run denied --labels=access=denied --image=busybox:1.37.0 --command -- sleep 600
+kubectl -n lab-access wait --for=condition=Ready pod/allowed pod/denied --timeout=120s
+```
+
+Expect `yes` for pods and `no` for secrets.
+
+## Distinguish DNS resolution from HTTP access
+
+Run these checks while both client Pods are ready. Replace `cluster.local` if your cluster uses a different DNS suffix.
+
+```sh
+kubectl -n lab-access get svc demo
+kubectl -n lab-access exec denied -- nslookup demo.lab-access.svc.cluster.local.
+kubectl -n lab-access exec allowed -- wget -T 5 -qO- http://demo.lab-access.svc.cluster.local/
+kubectl -n lab-access exec denied -- wget -T 3 -qO- http://demo.lab-access.svc.cluster.local/
+```
+
+Expect the DNS lookup from the denied client to return the Service ClusterIP. HTTP from the allowed client returns the nginx page, but HTTP from the denied client should time out or fail with a nonzero exit status. The policies restrict ingress to the workload; they do not block outbound DNS queries. Successful DNS resolution alone does not prove the application is reachable.
+
+If both HTTP requests fail, first check the Service EndpointSlices and workload readiness. If DNS resolves and only the denied client fails, inspect the source labels and the NetworkPolicy selectors and ports before treating the failure as a DNS problem. If both requests succeed, confirm that your CNI enforces NetworkPolicy.
+
+```sh
+kubectl -n lab-access get endpointslices -l kubernetes.io/service-name=demo
+kubectl -n lab-access get pods --show-labels
+kubectl -n lab-access describe networkpolicy
+```
+
+## Clean up
+
+```sh
 kubectl delete namespace lab-access
 ```
 
-Expect `yes` for pods, `no` for secrets, a successful allowed client and a timed-out denied client.
+The advanced CI job (`tests/advanced-cluster.sh`) verifies the same DNS/HTTP distinction in a disposable kind cluster with Calico.
