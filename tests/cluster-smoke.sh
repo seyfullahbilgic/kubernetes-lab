@@ -19,5 +19,15 @@ if kubectl --context "$context" auth can-i get secrets -n lab-access --as=system
   printf 'Pod reader unexpectedly has access to secrets\n' >&2
   exit 1
 fi
+# A namespace-scoped RoleBinding must not grant access to another namespace.
+cross_namespace_status=0
+cross_namespace_answer=$(kubectl --context "$context" auth can-i list pods \
+  -n lab-workload --as=system:serviceaccount:lab-access:pod-reader) || cross_namespace_status=$?
+if [[ "$cross_namespace_status" -ne 1 || "$cross_namespace_answer" != no ]]; then
+  printf 'Expected RBAC denial in lab-workload (got status=%s, answer=%s)\n' \
+    "$cross_namespace_status" "$cross_namespace_answer" >&2
+  exit 1
+fi
+echo 'Pod reader is limited to its own namespace'
 helm --kube-context "$context" upgrade --install demo scenarios/helm/chart --namespace lab-helm --create-namespace --wait --timeout 2m
 helm --kube-context "$context" uninstall demo -n lab-helm
