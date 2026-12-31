@@ -16,6 +16,24 @@ kubectl -n lab-access wait --for=condition=Ready pod/allowed pod/denied --timeou
 
 Expect `yes` for pods and `no` for secrets.
 
+## Verify namespace-scoped permissions
+
+The `pod-reader` Role and RoleBinding grant `get`, `list` and `watch` on Pods in `lab-access` only. They do not grant Secret access or Pod access in another namespace.
+
+With the lab resources applied, repeat the authorization check against an existing namespace outside `lab-access`. Use `default` for this standalone exercise, or `lab-workload` if you have already deployed the workload scenario.
+
+```sh
+target_namespace=default
+status=0
+answer=$(kubectl auth can-i list pods -n "$target_namespace" \
+  --as=system:serviceaccount:lab-access:pod-reader) || status=$?
+printf 'answer=%s exit=%s\n' "$answer" "$status"
+```
+
+Expect `answer=no exit=1`. A nonzero exit code on its own is not proof of RBAC denial: an unreachable API server or a failed impersonation request can also fail. If the answer is `yes`, inspect other RoleBindings in the target namespace and ClusterRoleBindings that could grant access. If the answer is missing or the command returns an error, check the cluster context, API connectivity and impersonation permissions before drawing a conclusion.
+
+The smoke test (`tests/cluster-smoke.sh`) performs this check against `lab-workload` and requires both the explicit `no` response and exit status 1.
+
 ## Distinguish DNS resolution from HTTP access
 
 Run these checks while both client Pods are ready. Replace `cluster.local` if your cluster uses a different DNS suffix.
